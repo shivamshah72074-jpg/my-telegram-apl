@@ -533,7 +533,8 @@ fun AdvancedTelegramApp() {
     } else {
         Scaffold(
                     bottomBar = {
-                    MainTab.entries.forEach { tab ->
+                        NavigationBar {
+                            MainTab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
@@ -547,7 +548,8 @@ fun AdvancedTelegramApp() {
                             }
                     }
                 }
-        ) { navPadding ->
+        }
+                ) { navPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(navPadding)) {
                 when (selectedTab) {
                     MainTab.CHATS -> {
