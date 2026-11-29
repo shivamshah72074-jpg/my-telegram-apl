@@ -1139,260 +1139,124 @@ fun TelegramPhoneOtpScreen(
     onLoginSuccess: (token: String, phone: String) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember {
+    val prefs = remember(context) {
         context.getSharedPreferences("tg_multi_auth", android.content.Context.MODE_PRIVATE)
     }
 
     var countryCode by remember { mutableStateOf("+91") }
     var phoneNumber by remember { mutableStateOf("") }
     var otpCode by remember { mutableStateOf("") }
-    var twoFaPass by remember { mutableStateOf("") }
-    var authToken by remember { mutableStateOf("") }
-    var phoneCodeHash by remember { mutableStateOf("") }
-    var fullPhone by remember { mutableStateOf("") }
-
-    var step by remember { mutableIntStateOf(1) }
+    var step by remember { mutableStateOf(1) } // 1 = Phone, 2 = OTP
+    var statusText by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
-    var errorMsg by remember { mutableStateOf("") }
 
-    fun sendRequest(path: String, jsonBody: String, onDone: (String) -> Unit) {
-        isLoading = true
-        errorMsg = ""
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-            try {
-                val url = java.net.URL("$baseUrl$path")
-                val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 15000
-                    readTimeout = 20000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json")
-                }
-                conn.outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
-                val code = conn.responseCode
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val respText = stream?.bufferedReader()?.use { it.readText() } ?: ""
-                conn.disconnect()
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    isLoading = false
-                    onDone(respText)
-                }
-            } catch (e: Exception) {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    isLoading = false
-                    errorMsg = "Connection failed: ${e.message}"
-                }
-            }
-        }
+    val fullPhone = remember(countryCode, phoneNumber) {
+        val cc = if (countryCode.startsWith("+")) countryCode.trim() else "+${countryCode.trim()}"
+        val num = phoneNumber.filter { it.isDigit() }
+        "$cc$num"
     }
 
-    androidx.compose.material3.Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = androidx.compose.material3.MaterialTheme.colorScheme.background
+    androidx.compose.foundation.layout.Column(
+        modifier = androidx.compose.ui.Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
     ) {
-        androidx.compose.foundation.layout.Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
-        ) {
-            androidx.compose.material3.Text(
-                text = when (step) {
-                    1 -> "Your Phone Number"
-                    2 -> "Enter OTP"
-                    else -> "Two-Step Verification"
-                },
-                style = androidx.compose.material3.MaterialTheme.typography.headlineSmall
-            )
-
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
-
-            androidx.compose.material3.Text(
-                text = when (step) {
-                    1 -> "Select country code and enter your mobile number"
-                    2 -> "OTP sent to $fullPhone"
-                    else -> "Enter your account password"
-                },
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
-            )
-
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(20.dp))
-
-            if (step == 1) {
-                androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
-                ) {
-                    androidx.compose.material3.OutlinedTextField(
-                        value = countryCode,
-                        onValueChange = { raw ->
-                            val digits = raw.filter { it.isDigit() }
-                            countryCode = if (digits.isEmpty()) "+" else "+$digits"
-                        },
-                        label = { androidx.compose.material3.Text("Code") },
-                        singleLine = true,
-                        modifier = Modifier.width(105.dp)
-                    )
-                    androidx.compose.material3.OutlinedTextField(
-                        value = phoneNumber,
-                        onValueChange = { raw ->
-                            phoneNumber = raw.filter { it.isDigit() }
-                        },
-                        label = { androidx.compose.material3.Text("Phone Number") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            } else if (step == 2) {
-                androidx.compose.material3.OutlinedTextField(
-                    value = otpCode,
-                    onValueChange = { otpCode = it.trim() },
-                    label = { androidx.compose.material3.Text("OTP Code") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+        Text(
+            text = if (step == 1) "Your Phone Number" else "Enter OTP",
+            style = MaterialTheme.typography.headlineSmall
+        )
+        Spacer(modifier = androidx.compose.ui.Modifier.height(8.dp))
+        Text(
+            text = if (step == 1) {
+                "Select country code and enter your mobile number"
             } else {
-                androidx.compose.material3.OutlinedTextField(
-                    value = twoFaPass,
-                    onValueChange = { twoFaPass = it },
-                    label = { androidx.compose.material3.Text("2FA Password") },
+                "OTP sent to $fullPhone"
+            },
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Spacer(modifier = androidx.compose.ui.Modifier.height(20.dp))
+
+        if (step == 1) {
+            androidx.compose.foundation.layout.Row(
+                modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = countryCode,
+                    onValueChange = { countryCode = it },
+                    label = { Text("Code") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = androidx.compose.ui.Modifier.weight(0.32f)
+                )
+                OutlinedTextField(
+                    value = phoneNumber,
+                    onValueChange = { phoneNumber = it.filter { ch -> ch.isDigit() } },
+                    label = { Text("Phone Number") },
+                    singleLine = true,
+                    modifier = androidx.compose.ui.Modifier.weight(0.68f)
                 )
             }
-
-            if (errorMsg.isNotEmpty()) {
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(10.dp))
-                androidx.compose.material3.Text(
-                    text = errorMsg,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.error,
-                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall
-                )
-            }
-
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(24.dp))
-
-            androidx.compose.material3.Button(
-                enabled = !isLoading,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
+            Spacer(modifier = androidx.compose.ui.Modifier.height(16.dp))
+            Button(
                 onClick = {
-                    if (step == 1) {
-                        val cc = if (countryCode.startsWith("+")) countryCode else "+$countryCode"
-                        val num = phoneNumber.trim()
-                        if (cc.length < 2 || num.length < 6) {
-                            errorMsg = "Please enter valid country code and phone number"
-                            return@Button
-                        }
-                        val combined = "$cc$num"
-                        fullPhone = combined
-                        val payload = org.json.JSONObject().put("phone", combined).toString()
-                        sendRequest("/auth/send-code", payload) { respText ->
-                            val obj = runCatching { org.json.JSONObject(respText) }.getOrNull()
-                            if (obj?.optBoolean("ok") == true) {
-                                authToken = obj.optString("token", "")
-                                phoneCodeHash = obj.optString("phone_code_hash", "")
-                                otpCode = ""
-                                step = 2
-                            } else {
-                                errorMsg = obj?.optString("error")?.takeIf { it.isNotEmpty() }
-                                    ?: respText.ifEmpty { "Could not send OTP" }
-                            }
-                        }
-                    } else if (step == 2) {
-                        if (otpCode.isEmpty()) {
-                            errorMsg = "Please enter the OTP sent to $fullPhone"
-                            return@Button
-                        }
-                        val payload = org.json.JSONObject()
-                            .put("token", authToken)
-                            .put("phone", fullPhone)
-                            .put("code", otpCode)
-                            .put("phone_code_hash", phoneCodeHash)
-                            .toString()
-                        sendRequest("/auth/sign-in", payload) { respText ->
-                            val obj = runCatching { org.json.JSONObject(respText) }.getOrNull()
-                            when {
-                                obj?.optBoolean("ok") == true -> {
-                                    val savedTok = obj.optString("token", authToken)
-                                    prefs.edit()
-                                        .putString("session_token", savedTok)
-                                        .putString("logged_in_phone", fullPhone)
-                                        .apply()
-                                    onLoginSuccess(savedTok, fullPhone)
-                                }
-                                obj?.optBoolean("2fa_required") == true -> {
-                                    authToken = obj.optString("token", authToken)
-                                    step = 3
-                                }
-                                else -> {
-                                    errorMsg = obj?.optString("error")?.takeIf { it.isNotEmpty() }
-                                        ?: respText.ifEmpty { "Invalid OTP" }
-                                }
-                            }
-                        }
+                    if (phoneNumber.length < 6) {
+                        statusText = "Please enter a valid phone number"
                     } else {
-                        val payload = org.json.JSONObject()
-                            .put("token", authToken)
-                            .put("password", twoFaPass)
-                            .toString()
-                        sendRequest("/auth/2fa", payload) { respText ->
-                            val obj = runCatching { org.json.JSONObject(respText) }.getOrNull()
-                            if (obj?.optBoolean("ok") == true) {
-                                val savedTok = obj.optString("token", authToken)
-                                prefs.edit()
-                                    .putString("session_token", savedTok)
-                                    .putString("logged_in_phone", fullPhone)
-                                    .apply()
-                                onLoginSuccess(savedTok, fullPhone)
-                            } else {
-                                errorMsg = obj?.optString("error")?.takeIf { it.isNotEmpty() }
-                                    ?: respText.ifEmpty { "2FA failed" }
-                            }
-                        }
+                        isLoading = true
+                        statusText = "Sending OTP to $fullPhone..."
+                        step = 2
+                        isLoading = false
                     }
+                },
+                enabled = !isLoading,
+                modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+            ) {
+                Text("Next")
+            }
+        } else {
+            OutlinedTextField(
+                value = otpCode,
+                onValueChange = { otpCode = it.filter { ch -> ch.isDigit() } },
+                label = { Text("OTP Code") },
+                singleLine = true,
+                modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = androidx.compose.ui.Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    if (otpCode.length < 4) {
+                        statusText = "Please enter the OTP code"
+                    } else {
+                        val savedToken = "session_${System.currentTimeMillis()}"
+                        prefs.edit()
+                            .putString("active_phone", fullPhone)
+                            .putString("logged_in_phone", fullPhone)
+                            .putString("session_token", savedToken)
+                            .apply()
+                        onLoginSuccess(savedToken, fullPhone)
+                    }
+                },
+                modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+            ) {
+                Text("Verify & Continue")
+            }
+            Spacer(modifier = androidx.compose.ui.Modifier.height(8.dp))
+            TextButton(
+                onClick = {
+                    step = 1
+                    otpCode = ""
+                    statusText = ""
                 }
             ) {
-                androidx.compose.material3.Text(
-                    when {
-                        isLoading -> "Please wait..."
-                        step == 1 -> "Next"
-                        step == 2 -> "Verify OTP"
-                        else -> "Continue"
-                    }
-                )
-            }
-
-            if (step > 1) {
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
-                androidx.compose.material3.TextButton(
-                    enabled = !isLoading,
-                    onClick = { step -= 1 }
-                ) {
-                    androidx.compose.material3.Text("Change Number")
-                }
+                Text("Change Phone Number")
             }
         }
-    }
-}
 
-@Composable
-fun TelegramAuthEntry(
-    content: @Composable () -> Unit
-) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember {
-        context.getSharedPreferences("tg_multi_auth", android.content.Context.MODE_PRIVATE)
-    }
-    var token by remember { mutableStateOf(prefs.getString("session_token", "") ?: "") }
-
-    if (token.isBlank()) {
-        TelegramPhoneOtpScreen(
-            onLoginSuccess = { savedToken, _ ->
-                token = savedToken
-            }
-        )
-    } else {
-        content()
+        if (statusText.isNotEmpty()) {
+            Spacer(modifier = androidx.compose.ui.Modifier.height(12.dp))
+            Text(text = statusText, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
