@@ -347,7 +347,7 @@ class MainActivity : ComponentActivity() {
                     primary = Color(0xFF0284C7)
                 )
             ) {
-                TelegramAuthEntry { AdvancedTelegramApp() }
+                TelegramPhoneOtpScreen { AdvancedTelegramApp() }
             }
         }
     }
