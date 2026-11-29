@@ -530,7 +530,6 @@ fun AdvancedTelegramApp() {
                     TextButton(onClick = { forwardingMsg = null }) { Text("Cancel") }
                 })
                 }
-                }
     } else {
         Scaffold(
                     bottomBar = {
