@@ -367,7 +367,6 @@ fun AdvancedTelegramApp() {
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var isInitialChatsLoading by remember { mutableStateOf(true) }
     var isInitialMessagesLoading by remember { mutableStateOf(false) }
-    var showLoginDialog by remember { mutableStateOf(false) }
     var activeSessionToken by remember {
         mutableStateOf(
             context.getSharedPreferences("tg_multi_auth", android.content.Context.MODE_PRIVATE)
