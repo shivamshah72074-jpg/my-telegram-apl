@@ -1116,7 +1116,11 @@ fun ChatDetailScreen(
 
 @Composable
 fun MultiUserAuthDialog(
-    onTokenSaved: (String, String) -> Unit,
+    showDialog: Boolean = true,
+    onTokenSaved: (String, String) -> Unit = { _, _ -> },
+    onAuthenticated: (String, String) -> Unit = { _, _ -> },
+    onShowChange: (Boolean) -> Unit = {},
+    onDismiss: () -> Unit = {}
 ) {
     if (showDialog) {
         MultiUserAuthDialog(
