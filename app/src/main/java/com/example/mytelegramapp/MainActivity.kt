@@ -347,7 +347,7 @@ class MainActivity : ComponentActivity() {
                     primary = Color(0xFF0284C7)
                 )
             ) {
-                TelegramPhoneOtpScreen { AdvancedTelegramApp() }
+                TelegramPhoneOtpScreen { _, _ -> AdvancedTelegramApp() }
             }
         }
     }
@@ -528,6 +528,7 @@ fun AdvancedTelegramApp() {
                 },
                 confirmButton = {
                     TextButton(onClick = { forwardingMsg = null }) { Text("Cancel") }
+                )
                 }
                 }
         }
