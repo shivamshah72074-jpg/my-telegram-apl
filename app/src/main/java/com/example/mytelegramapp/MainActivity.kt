@@ -537,7 +537,6 @@ fun AdvancedTelegramApp() {
                         )
                     },
                     bottomBar = {
-                NavigationBar(containerColor = Color(0xF20F172A)) {
                     MainTab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = selectedTab == tab,
@@ -555,7 +554,6 @@ fun AdvancedTelegramApp() {
                     }
                 }
             },
-            containerColor = Color.Transparent
         ) { navPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(navPadding)) {
                 when (selectedTab) {
