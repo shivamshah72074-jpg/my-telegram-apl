@@ -534,7 +534,6 @@ fun AdvancedTelegramApp() {
         }
     } else {
         Scaffold(
-                    icon = {}
                         )
                     },
                     bottomBar = {
