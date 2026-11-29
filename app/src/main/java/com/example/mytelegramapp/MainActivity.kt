@@ -1115,7 +1115,7 @@ fun ChatDetailScreen(
 
 
 @Composable
-fun TelegramPhoneAuthDialog(
+fun MultiUserAuthDialog(
     onTokenSaved: (String, String) -> Unit,
 ) {
     if (showDialog) {
