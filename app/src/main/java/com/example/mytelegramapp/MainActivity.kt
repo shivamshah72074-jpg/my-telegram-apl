@@ -529,12 +529,9 @@ fun AdvancedTelegramApp() {
                 confirmButton = {
                     TextButton(onClick = { forwardingMsg = null }) { Text("Cancel") }
                 }
-            )
         }
     } else {
         Scaffold(
-                        )
-                    },
                     bottomBar = {
                     MainTab.entries.forEach { tab ->
                         NavigationBarItem(
@@ -547,12 +544,9 @@ fun AdvancedTelegramApp() {
                                         .size(10.dp)
                                         .clip(CircleShape)
                                         .background(if (selectedTab == tab) Color(0xFF38BDF8) else Color(0xFF64748B))
-                                )
                             }
-                        )
                     }
                 }
-            },
         ) { navPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(navPadding)) {
                 when (selectedTab) {
